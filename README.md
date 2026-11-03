@@ -1,7 +1,7 @@
 # Spotový Radar pro Home Assistant
 
-Ceny elektřiny v ČR po čtvrthodinách: vyhlášené ceny OTE a predikce na **72 hodin** s pásmem
-nejistoty. S tarifem nastaveným na [spotovyradar.cz](https://spotovyradar.cz) i koncová cena
+Ceny elektřiny v ČR a na Slovensku po čtvrthodinách: vyhlášené ceny OTE (OKTE) a predikce na
+**72 hodin** s pásmem nejistoty. S tarifem nastaveným na [spotovyradar.cz](https://spotovyradar.cz) i koncová cena
 (přirážka obchodníka, distribuce VT/NT, DPH).
 
 Integrace potřebuje API klíč z tarifu **Smart Home**
@@ -30,13 +30,18 @@ zrušíte, Home Assistant požádá o nový.
 
 | Entita | Popis |
 |---|---|
-| Cena elektřiny teď | Koncová cena běžící čtvrthodiny v Kč/kWh (bez tarifu spot). Atribut `forecast` obsahuje celý výhled (`start`, `end`, `price`, `price_p10`, `price_p90`, `official`, `band`) |
-| Spotová cena teď | Spot v Kč/kWh bez DPH, atributy `spot_p10`, `spot_p90` |
+| Cena elektřiny teď | Koncová cena běžící čtvrthodiny v Kč/kWh, u slovenského účtu v €/kWh (bez tarifu spot). Atribut `forecast` obsahuje celý výhled (`start`, `end`, `price`, `price_p10`, `price_p90`, `official`, `band`) |
+| Spotová cena teď | Spot v Kč/kWh (€/kWh) bez DPH, atributy `spot_p10`, `spot_p90` |
 | Cenové pásmo teď | `negative`, `cheap`, `normal`, `expensive` (semafor jako na webu) |
 | Pravděpodobnost záporné ceny | % pro běžící čtvrthodinu |
 | Začátek nejlevnějších 3 hodin | Souvislé okno v příštích 24 hodinách s nejnižší průměrnou cenou |
 | Vydání predikce | Kdy vyšla použitá predikce (diagnostika) |
 | Levná elektřina teď | Zapnuto v pásmu `cheap` nebo `negative` |
+
+**Slovensko** (od verze 0.2.0): účet založený na [spotovyradar.cz/sk](https://spotovyradar.cz/sk/)
+dostává ceny OKTE v €/kWh na tři desetinná místa. Koncová cena je spot s přirážkou dodavatele
+z účtu a DPH 23 %, distribuce zatím ne. Po změně trhu účtu integraci znovu načtěte (jednotka se
+nastavuje při načtení).
 
 Data se stahují každých 5 minut (limit API je 240 dotazů za hodinu na klíč). Běžící čtvrthodina
 se posouvá podle hodin, i když je API chvíli nedostupné.
@@ -60,7 +65,7 @@ nebo chybná predikce nic neohrozily.
 
 ---
 
-**English:** Czech electricity prices (OTE day-ahead) in 15-minute intervals plus a 72-hour
+**English:** Czech and Slovak electricity prices (OTE, OKTE day-ahead) in 15-minute intervals plus a 72-hour
 forecast from [spotovyradar.cz](https://spotovyradar.cz). Requires an API key (Smart Home plan).
 Install via HACS as a custom repository, then add the integration in Settings → Devices & services.
 

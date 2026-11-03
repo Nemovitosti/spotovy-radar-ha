@@ -85,6 +85,18 @@ async def test_spot_only_without_tariff(
     assert price.attributes["price_type"] == "spot"
 
 
+async def test_slovak_account_prices_in_euro(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_entry: MockConfigEntry
+) -> None:
+    aioclient_mock.get(API_URL, json=forecast_body(final=False, unit="EUR/kWh"))
+    await _setup(hass, mock_entry)
+
+    for key in ("price_now", "spot_now"):
+        assert (
+            _state(hass, mock_entry, "sensor", key).attributes["unit_of_measurement"] == "EUR/kWh"
+        )
+
+
 async def test_quarter_hour_moves_without_new_data(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,

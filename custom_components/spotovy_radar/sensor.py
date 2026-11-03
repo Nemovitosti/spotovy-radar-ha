@@ -26,7 +26,8 @@ if TYPE_CHECKING:
 
     from . import SpotovyRadarConfigEntry
 
-PRICE_UNIT = "CZK/kWh"
+# Ceny v € mají menší čísla, proto o desetinné místo víc (0,123 €/kWh vs. 2,45 Kč/kWh).
+PRICE_PRECISION = {"CZK/kWh": 2, "EUR/kWh": 3}
 
 
 def _iso(moment: datetime) -> str:
@@ -94,20 +95,19 @@ def _issued_at(data: Forecast, _now: datetime) -> datetime | None:
 class SpotovyRadarSensorDescription(SensorEntityDescription):
     value_fn: Callable[[Forecast, datetime], float | str | datetime | None]
     attrs_fn: Callable[[Forecast, datetime], dict[str, Any]] | None = None
+    price: bool = False  # jednotka a přesnost podle trhu účtu (CZ Kč, SK €)
 
 
 SENSORS: tuple[SpotovyRadarSensorDescription, ...] = (
     SpotovyRadarSensorDescription(
         key="price_now",
-        native_unit_of_measurement=PRICE_UNIT,
-        suggested_display_precision=2,
+        price=True,
         value_fn=_price_now,
         attrs_fn=_price_attrs,
     ),
     SpotovyRadarSensorDescription(
         key="spot_now",
-        native_unit_of_measurement=PRICE_UNIT,
-        suggested_display_precision=2,
+        price=True,
         value_fn=_spot_now,
         attrs_fn=_spot_attrs,
     ),
@@ -156,6 +156,10 @@ class SpotovyRadarSensor(SpotovyRadarEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        if description.price:
+            unit = coordinator.data.unit
+            self._attr_native_unit_of_measurement = unit
+            self._attr_suggested_display_precision = PRICE_PRECISION.get(unit, 2)
 
     @property
     def native_value(self) -> float | str | datetime | None:

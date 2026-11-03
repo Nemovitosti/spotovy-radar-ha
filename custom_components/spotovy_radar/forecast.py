@@ -16,6 +16,8 @@ from typing import Any
 FORMAT = "spotovyradar-forecast/1"
 BANDS = ("negative", "cheap", "normal", "expensive")
 CHEAP_BANDS = frozenset({"negative", "cheap"})
+# Jednotka cen podle trhu účtu: CZ v Kč (OTE), SK v € (OKTE). Neznámá → Kč jako ve verzi 0.1.
+UNITS = ("CZK/kWh", "EUR/kWh")
 
 _KEY_RE = re.compile(r"^sr_live_([a-z2-7]{8})_[A-Za-z0-9_-]{43}$")
 
@@ -36,7 +38,7 @@ class Point:
 
     @property
     def price(self) -> float:
-        """Koncová cena, když je v účtu tarif, jinak spot (Kč/kWh)."""
+        """Koncová cena, když je v účtu tarif, jinak spot (v jednotce `Forecast.unit`)."""
         return self.spot if self.final is None else self.final
 
     @property
@@ -56,6 +58,7 @@ class Forecast:
     has_final: bool
     vat_included: bool
     points: tuple[Point, ...]
+    unit: str = UNITS[0]
 
 
 def key_prefix(key: str) -> str | None:
@@ -120,6 +123,7 @@ def parse_forecast(body: Any) -> Forecast:
         has_final=bool(body.get("has_final")),
         vat_included=bool(body.get("vat_included")),
         points=tuple(sorted((_point(p) for p in points), key=lambda p: p.start)),
+        unit=unit if (unit := body.get("unit")) in UNITS else UNITS[0],
     )
 
 

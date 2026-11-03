@@ -48,15 +48,15 @@ def _point(index: int, *, final: bool) -> dict[str, Any]:
     return point
 
 
-def forecast_body(*, final: bool = True, count: int = 288) -> dict[str, Any]:
+def forecast_body(*, final: bool = True, count: int = 288, unit: str = "CZK/kWh") -> dict[str, Any]:
     points = [_point(i, final=final) for i in range(count)]
     return {
         "format": "spotovyradar-forecast/1",
         "generated_at": _iso(NOW),
         "forecast_issued_at": "2026-10-24T11:05:00Z",
         "official_until": "2026-10-24T14:00:00Z",
-        "currency": "CZK",
-        "unit": "CZK/kWh",
+        "currency": unit.split("/")[0],
+        "unit": unit,
         "interval_minutes": 15,
         "has_final": final,
         "vat_included": final,
