@@ -37,13 +37,16 @@ zrušíte, Home Assistant požádá o nový.
 | Začátek nejlevnějších 3 hodin | Souvislé okno v příštích 24 hodinách s nejnižší průměrnou cenou |
 | Vydání predikce | Kdy vyšla použitá predikce (diagnostika) |
 | Levná elektřina teď | Zapnuto v pásmu `cheap` nebo `negative` |
+| Intenzita CO₂ teď | Jen účet CZ (od 0.3.0): odhad přímých emisí z výroby elektřiny v Česku v gCO2/kWh. Atribut `forecast` (`start`, `end`, `co2`) na 72 h |
+| Začátek nejčistších 2 hodin | Jen účet CZ: souvislé okno v příštích 24 hodinách s nejnižší průměrnou intenzitou CO₂ |
 
 **Slovensko** (od verze 0.2.0): účet založený na [spotovyradar.cz/sk](https://spotovyradar.cz/sk/)
 dostává ceny OKTE v €/kWh na tři desetinná místa. Koncová cena je spot s přirážkou dodavatele
 z účtu a DPH 23 %, distribuce zatím ne. Po změně trhu účtu integraci znovu načtěte (jednotka se
 nastavuje při načtení).
 
-Data se stahují každých 5 minut (limit API je 240 dotazů za hodinu na klíč). Běžící čtvrthodina
+Data se stahují každých 5 minut, intenzita CO₂ jednou za hodinu (limit API je 240 dotazů za
+hodinu na klíč). Když CO₂ chvíli nejde, ceny běží dál. Běžící čtvrthodina
 se posouvá podle hodin, i když je API chvíli nedostupné.
 
 ## Příklad: bojler v levných čtvrthodinách
@@ -62,6 +65,39 @@ automation:
 
 Predikce je statistický odhad, ne garantovaná cena. Automatizace nastavte tak, aby výpadek API
 nebo chybná predikce nic neohrozily.
+
+## Akce (od 0.4.0)
+
+Počítají z výhledu, který integrace už má, bez dalšího dotazu na API. Vrací odpověď
+(`response_variable`). Bez dat skončí chybou, automatizace se pak zastaví a nic nezapne.
+
+| Akce | Vstup | Odpověď |
+|---|---|---|
+| `spotovy_radar.find_window` | `hours`, `until` (čas dne „07:00“ nebo datum a čas), `after` | `found`, `start`, `end`, `minutes_until_start`, `average_price`, `unit` |
+| `spotovy_radar.plan` | `hours`, nebo `kwh` + `power_kw` (+ `efficiency`), `until`, `after` | `feasible`, `intervals` (start, end), `active_now`, `average_price` |
+| `spotovy_radar.days` | `window_hours` | `days` (průměr, nejlevnější a nejdražší okno každého dne) |
+
+```yaml
+- action: spotovy_radar.find_window
+  data:
+    hours: 2
+    until: "07:00"
+  response_variable: okno
+- delay:
+    minutes: "{{ okno.minutes_until_start }}"
+```
+
+## Blueprinty
+
+Ve složce [`blueprints/automation/spotovy_radar`](blueprints/automation/spotovy_radar), import
+jedním klikem na [spotovyradar.cz/dokumentace-api#automatizace](https://spotovyradar.cz/dokumentace-api#automatizace):
+
+- **Spustit spotřebič do termínu:** myčka, pračka, nejlevnější souvislé okno do zvoleného času.
+- **Nabít nebo nahřát do termínu:** auto, baterie, bojler, nejlevnější čtvrthodiny do termínu.
+- **Kolik stojí zítřek a pozítří:** denní oznámení s průměrem a okny.
+- **Spínač podle levné elektřiny:** zapnuto jen v levné elektřině, při výpadku vypnout.
+
+Žádný blueprint při výpadku výhledu nic nezapne (kromě výslovně zapnuté záložní volby).
 
 ---
 

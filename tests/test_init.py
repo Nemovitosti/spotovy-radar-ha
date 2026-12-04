@@ -17,7 +17,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from .conftest import API_URL, NOW, forecast_body
+from .conftest import API_URL, CO2_URL, NOW, forecast_body
 
 
 async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -189,3 +189,42 @@ async def test_unload(
     await hass.async_block_till_done()
 
     assert mock_entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_co2_sensors_for_czech_account(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_entry: MockConfigEntry
+) -> None:
+    aioclient_mock.get(API_URL, json=forecast_body())
+    await _setup(hass, mock_entry)
+
+    co2 = _state(hass, mock_entry, "sensor", "co2_now")
+    assert float(co2.state) == 550.0
+    assert co2.attributes["unit_of_measurement"] == "gCO2/kWh"
+    assert len(co2.attributes["forecast"]) == 288
+    # Nejčistší 2 h v příštích 24 h: blok 300 g/kWh od 16:00 UTC.
+    cleanest = _state(hass, mock_entry, "sensor", "cleanest_window_start")
+    assert cleanest.state == "2026-10-24T16:00:00+00:00"
+
+
+async def test_co2_outage_keeps_prices(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_entry: MockConfigEntry
+) -> None:
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(API_URL, json=forecast_body())
+    aioclient_mock.get(CO2_URL, status=503)
+    await _setup(hass, mock_entry)
+
+    assert mock_entry.state is ConfigEntryState.LOADED
+    assert float(_state(hass, mock_entry, "sensor", "price_now").state) == 4.84
+    assert _state(hass, mock_entry, "sensor", "co2_now").state == "unknown"
+
+
+async def test_slovak_account_without_co2(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_entry: MockConfigEntry
+) -> None:
+    aioclient_mock.get(API_URL, json=forecast_body(final=False, unit="EUR/kWh"))
+    await _setup(hass, mock_entry)
+
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"{mock_entry.entry_id}_co2_now") is None
+    assert all("co2" not in str(call[1]) for call in aioclient_mock.mock_calls)

@@ -56,11 +56,89 @@
       },
       "forecast_issued_at": {
         "name": "Vydání predikce"
+      },
+      "co2_now": {
+        "name": "Intenzita CO₂ teď"
+      },
+      "cleanest_window_start": {
+        "name": "Začátek nejčistších 2 hodin"
       }
     },
     "binary_sensor": {
       "cheap_now": {
         "name": "Levná elektřina teď"
+      }
+    }
+  },
+  "services": {
+    "find_window": {
+      "name": "Najít nejlevnější okno",
+      "description": "Nejlevnější souvislé okno dané délky, které skončí do termínu (myčka, pračka). Počítá z výhledu, který integrace už má.",
+      "fields": {
+        "hours": {
+          "name": "Délka",
+          "description": "Délka programu v hodinách."
+        },
+        "until": {
+          "name": "Termín",
+          "description": "Čas dne (07:00, nejbližší příští) nebo datum a čas. Bez zadání konec výhledu 72 hodin."
+        },
+        "after": {
+          "name": "Nejdřív v",
+          "description": "Čas dne nebo datum a čas. Bez zadání od teď."
+        },
+        "config_entry_id": {
+          "name": "Položka integrace",
+          "description": "Jen když je nastaveno víc API klíčů."
+        }
+      }
+    },
+    "plan": {
+      "name": "Naplánovat nejlevnější čtvrthodiny",
+      "description": "Nejlevnější čtvrthodiny do termínu spojené do intervalů (auto, baterie, bojler). Zadejte hodiny, nebo kWh s výkonem nabíjení.",
+      "fields": {
+        "hours": {
+          "name": "Potřebné hodiny",
+          "description": "Jak dlouho musí spotřebič běžet celkem."
+        },
+        "kwh": {
+          "name": "Energie",
+          "description": "Energie do spotřebiče (baterie), kWh."
+        },
+        "power_kw": {
+          "name": "Výkon",
+          "description": "Výkon nabíjení ze sítě, kW."
+        },
+        "efficiency": {
+          "name": "Účinnost",
+          "description": "Účinnost nabíjení (0,9 = 90 %)."
+        },
+        "until": {
+          "name": "Termín",
+          "description": "Čas dne (07:00, nejbližší příští) nebo datum a čas. Bez zadání konec výhledu 72 hodin."
+        },
+        "after": {
+          "name": "Nejdřív v",
+          "description": "Čas dne nebo datum a čas. Bez zadání od teď."
+        },
+        "config_entry_id": {
+          "name": "Položka integrace",
+          "description": "Jen když je nastaveno víc API klíčů."
+        }
+      }
+    },
+    "days": {
+      "name": "Souhrn dnů",
+      "description": "Průměrná cena a nejlevnější a nejdražší okno každého dne výhledu.",
+      "fields": {
+        "window_hours": {
+          "name": "Délka okna",
+          "description": "Délka nejlevnějšího a nejdražšího okna v hodinách."
+        },
+        "config_entry_id": {
+          "name": "Položka integrace",
+          "description": "Jen když je nastaveno víc API klíčů."
+        }
       }
     }
   }

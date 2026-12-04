@@ -1,4 +1,5 @@
-"""Společné fixtures: odpověď API `spotovyradar-forecast/1` a zapnuté vlastní integrace."""
+"""Společné fixtures: odpovědi API `spotovyradar-forecast/1` a `spotovyradar-co2/1`, zapnuté
+vlastní integrace."""
 
 from __future__ import annotations
 
@@ -9,8 +10,10 @@ import pytest
 from custom_components.spotovy_radar.const import DOMAIN
 from homeassistant.const import CONF_API_KEY
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 API_URL = "https://spotovyradar.cz/api/v1/forecast"
+CO2_URL = "https://spotovyradar.cz/api/v1/co2"
 API_KEY = "sr_live_abcdefgh_" + "A" * 43
 NOW = datetime(2026, 10, 24, 12, 7, tzinfo=UTC)
 SLOT = datetime(2026, 10, 24, 12, 0, tzinfo=UTC)
@@ -63,6 +66,33 @@ def forecast_body(*, final: bool = True, count: int = 288, unit: str = "CZK/kWh"
         "now": points[0] if points else None,
         "points": points,
     }
+
+
+def co2_body(count: int = 288) -> dict[str, Any]:
+    """CO₂ po čtvrthodinách: 550 g/kWh, 16:00–18:00 UTC nejčistší 300 g/kWh."""
+    points = []
+    for index in range(count):
+        start = SLOT + index * timedelta(minutes=15)
+        co2 = 300.0 if 16 <= index < 24 else 550.0
+        points.append(
+            {"start": _iso(start), "end": _iso(start + timedelta(minutes=15)), "co2": co2}
+        )
+    return {
+        "format": "spotovyradar-co2/1",
+        "generated_at": _iso(NOW),
+        "zone": "CZ",
+        "unit": "g/kWh",
+        "history_until": _iso(SLOT),
+        "interval_minutes": 15,
+        "now": points[0] if points else None,
+        "points": points,
+    }
+
+
+@pytest.fixture(autouse=True)
+def co2_api(aioclient_mock: AiohttpClientMocker) -> None:
+    """Intenzita CO₂ pro účty CZ; testy cen ji nemusí registrovat samy."""
+    aioclient_mock.get(CO2_URL, json=co2_body())
 
 
 @pytest.fixture(autouse=True)

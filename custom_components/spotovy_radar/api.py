@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import aiohttp
 
 from .const import BASE_URL, HORIZON_HOURS
-from .forecast import Forecast, parse_forecast
+from .forecast import Co2Point, Forecast, parse_co2, parse_forecast
 
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 
@@ -35,10 +37,24 @@ class SpotovyRadarClient:
         self._base_url = base_url
 
     async def forecast(self, hours: int = HORIZON_HOURS) -> Forecast:
+        body = await self._get("/api/v1/forecast", hours)
+        try:
+            return parse_forecast(body)
+        except ValueError as err:
+            raise SpotovyRadarError(str(err)) from err
+
+    async def co2(self, hours: int = HORIZON_HOURS) -> tuple[Co2Point, ...]:
+        body = await self._get("/api/v1/co2", hours)
+        try:
+            return parse_co2(body)
+        except ValueError as err:
+            raise SpotovyRadarError(str(err)) from err
+
+    async def _get(self, path: str, hours: int) -> Any:
         headers = {"Authorization": f"Bearer {self._api_key}", "Accept": "application/json"}
         try:
             async with self._session.get(
-                f"{self._base_url}/api/v1/forecast",
+                f"{self._base_url}{path}",
                 params={"hours": str(hours)},
                 headers=headers,
                 timeout=TIMEOUT,
@@ -51,10 +67,6 @@ class SpotovyRadarClient:
                     raise RateLimitError
                 if response.status >= 400:
                     raise SpotovyRadarError(f"HTTP {response.status}")
-                body = await response.json(content_type=None)
+                return await response.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError) as err:
             raise SpotovyRadarError(str(err) or type(err).__name__) from err
-        try:
-            return parse_forecast(body)
-        except ValueError as err:
-            raise SpotovyRadarError(str(err)) from err

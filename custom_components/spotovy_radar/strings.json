@@ -56,11 +56,89 @@
       },
       "forecast_issued_at": {
         "name": "Forecast issued"
+      },
+      "co2_now": {
+        "name": "CO₂ intensity now"
+      },
+      "cleanest_window_start": {
+        "name": "Cleanest 2 hours start"
       }
     },
     "binary_sensor": {
       "cheap_now": {
         "name": "Cheap electricity now"
+      }
+    }
+  },
+  "services": {
+    "find_window": {
+      "name": "Find cheapest window",
+      "description": "Cheapest continuous window of the given length that ends by the deadline (dishwasher, washing machine). Uses the outlook the integration already has.",
+      "fields": {
+        "hours": {
+          "name": "Duration",
+          "description": "Length of the program in hours."
+        },
+        "until": {
+          "name": "Deadline",
+          "description": "Time of day (07:00, next occurrence) or date and time. Default: end of the 72-hour outlook."
+        },
+        "after": {
+          "name": "Not before",
+          "description": "Time of day or date and time. Default: now."
+        },
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Only when more API keys are configured."
+        }
+      }
+    },
+    "plan": {
+      "name": "Plan cheapest quarter-hours",
+      "description": "Cheapest quarter-hours until the deadline, merged into intervals (EV, battery, water heater). Give hours, or kWh with charging power.",
+      "fields": {
+        "hours": {
+          "name": "Hours needed",
+          "description": "How long the device has to run in total."
+        },
+        "kwh": {
+          "name": "Energy",
+          "description": "Energy into the device (battery), kWh."
+        },
+        "power_kw": {
+          "name": "Power",
+          "description": "Charging power from the grid, kW."
+        },
+        "efficiency": {
+          "name": "Efficiency",
+          "description": "Charging efficiency (0.9 = 90 %)."
+        },
+        "until": {
+          "name": "Deadline",
+          "description": "Time of day (07:00, next occurrence) or date and time. Default: end of the 72-hour outlook."
+        },
+        "after": {
+          "name": "Not before",
+          "description": "Time of day or date and time. Default: now."
+        },
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Only when more API keys are configured."
+        }
+      }
+    },
+    "days": {
+      "name": "Day summary",
+      "description": "Average price and the cheapest and most expensive window of each day in the outlook.",
+      "fields": {
+        "window_hours": {
+          "name": "Window length",
+          "description": "Length of the cheapest and most expensive window in hours."
+        },
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Only when more API keys are configured."
+        }
       }
     }
   }

@@ -1,0 +1,63 @@
+blueprint:
+  name: Spotový Radar – kolik stojí zítřek a pozítří
+  description: >-
+    Každý den v zadaný čas pošle oznámení s průměrnou cenou zítřka a pozítří
+    a s nejlevnějším a nejdražším oknem dne. Zítřek je po 13:00 vyhlášený (OTE),
+    pozítří je predikce. Počítá z výhledu integrace Spotový Radar (akce spotovy_radar.days).
+  domain: automation
+  source_url: https://github.com/Nemovitosti/spotovy-radar-ha/blob/main/blueprints/automation/spotovy_radar/kolik_stoji_zitrek.yaml
+  input:
+    send_at:
+      name: Kdy poslat
+      description: Výchozí 19:15, po večerní predikci.
+      default: "19:15:00"
+      selector:
+        time:
+    window_hours:
+      name: Délka okna
+      default: 3
+      selector:
+        number:
+          min: 1
+          max: 6
+          step: 1
+          unit_of_measurement: h
+          mode: box
+    notify_action:
+      name: Akce pro oznámení
+      description: Například notify.mobile_app_muj_telefon.
+      selector:
+        text:
+
+mode: single
+
+variables:
+  window_hours: !input window_hours
+  notify_action: !input notify_action
+
+triggers:
+  - trigger: time
+    at: !input send_at
+
+actions:
+  - action: spotovy_radar.days
+    data:
+      window_hours: "{{ window_hours }}"
+    response_variable: souhrn
+  - variables:
+      dny: >-
+        {{ souhrn.days | selectattr('date', 'gt', now().date().isoformat()) | list }}
+  - condition: template
+    value_template: "{{ dny | count > 0 }}"
+  - action: "{{ notify_action }}"
+    data:
+      title: Spotový Radar
+      message: >-
+        {% for d in dny[:2] %}
+        {{ 'Zítra' if loop.first else 'Pozítří' }}{{ ' (predikce)' if d.forecast else '' }}:
+        průměr {{ '%.2f' | format(d.average_price) | replace('.', ',') }} {{ souhrn.unit }},
+        nejlevněji {{ as_timestamp(d.cheapest_start) | timestamp_custom('%H:%M') }}–{{ as_timestamp(d.cheapest_end) | timestamp_custom('%H:%M') }}
+        ({{ '%.2f' | format(d.cheapest_price) | replace('.', ',') }}),
+        nejdráž {{ as_timestamp(d.peak_start) | timestamp_custom('%H:%M') }}–{{ as_timestamp(d.peak_end) | timestamp_custom('%H:%M') }}
+        ({{ '%.2f' | format(d.peak_price) | replace('.', ',') }}).
+        {% endfor %}

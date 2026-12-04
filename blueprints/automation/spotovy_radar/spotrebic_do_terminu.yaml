@@ -1,0 +1,116 @@
+blueprint:
+  name: Spotový Radar – spustit spotřebič do termínu
+  description: >-
+    V zadaný čas najde nejlevnější souvislé okno dané délky, které skončí do termínu
+    (například myčka večer, hotovo do 7:00), počká na jeho začátek a zapne spínač nebo
+    stiskne tlačítko spotřebiče. Počítá z výhledu integrace Spotový Radar (akce
+    spotovy_radar.find_window), žádný dotaz na API navíc.
+
+
+    Bezpečnost: když výhled není k dispozici nebo se okno do termínu nevejde, nic se
+    nezapne, jen přijde oznámení (je-li nastavené). Restart Home Assistanta čekání zruší,
+    spotřebič se pak spustí až při dalším plánování.
+  domain: automation
+  source_url: https://github.com/Nemovitosti/spotovy-radar-ha/blob/main/blueprints/automation/spotovy_radar/spotrebic_do_terminu.yaml
+  input:
+    plan_at:
+      name: Kdy naplánovat
+      description: Čas, kdy automatizace hledá okno (spotřebič už je připravený).
+      default: "21:00:00"
+      selector:
+        time:
+    duration:
+      name: Délka programu
+      default: 2
+      selector:
+        number:
+          min: 0.25
+          max: 12
+          step: 0.25
+          unit_of_measurement: h
+          mode: box
+    deadline:
+      name: Hotovo do
+      description: Čas dne, do kdy má program skončit (nejbližší příští).
+      default: "07:00:00"
+      selector:
+        time:
+    target:
+      name: Spínač nebo tlačítko spotřebiče
+      selector:
+        entity:
+          filter:
+            - domain: [switch, input_boolean, button, input_button]
+    turn_off:
+      name: Po skončení vypnout
+      description: Vypnout spínač po uplynutí délky programu (u tlačítka se neprovede).
+      default: false
+      selector:
+        boolean:
+    notify_action:
+      name: Akce pro oznámení (nepovinné)
+      description: Například notify.mobile_app_muj_telefon. Prázdné = bez oznámení.
+      default: ""
+      selector:
+        text:
+
+mode: single
+max_exceeded: silent
+
+variables:
+  duration: !input duration
+  deadline: !input deadline
+  target: !input target
+  turn_off: !input turn_off
+  notify_action: !input notify_action
+  is_button: "{{ target.split('.')[0] in ['button', 'input_button'] }}"
+
+triggers:
+  - trigger: time
+    at: !input plan_at
+
+actions:
+  - action: spotovy_radar.find_window
+    data:
+      hours: "{{ duration }}"
+      until: "{{ deadline[:5] }}"
+    response_variable: okno
+    continue_on_error: true
+  - if:
+      - condition: template
+        value_template: "{{ okno is not defined or not okno.found }}"
+    then:
+      - if:
+          - condition: template
+            value_template: "{{ notify_action != '' }}"
+        then:
+          - action: "{{ notify_action }}"
+            data:
+              title: Spotový Radar
+              message: "Okno {{ duration }} h do {{ deadline[:5] }} se nenašlo, spotřebič se nespustí."
+      - stop: Okno do termínu se nenašlo nebo výhled není dostupný.
+  - if:
+      - condition: template
+        value_template: "{{ notify_action != '' }}"
+    then:
+      - action: "{{ notify_action }}"
+        data:
+          title: Spotový Radar
+          message: >-
+            Spotřebič se spustí v {{ as_timestamp(okno.start) | timestamp_custom('%H:%M') }},
+            průměrně {{ '%.2f' | format(okno.average_price) | replace('.', ',') }} {{ okno.unit }}.
+  - delay:
+      minutes: "{{ okno.minutes_until_start }}"
+  - action: >-
+      {{ target.split('.')[0] ~ '.press' if is_button else 'homeassistant.turn_on' }}
+    target:
+      entity_id: "{{ target }}"
+  - if:
+      - condition: template
+        value_template: "{{ turn_off and not is_button }}"
+    then:
+      - delay:
+          minutes: "{{ (duration * 60) | int }}"
+      - action: homeassistant.turn_off
+        target:
+          entity_id: "{{ target }}"

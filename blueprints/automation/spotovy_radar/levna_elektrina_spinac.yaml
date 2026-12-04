@@ -1,0 +1,69 @@
+blueprint:
+  name: Spotový Radar – spínač podle levné elektřiny
+  description: >-
+    Zapne spínač, když je elektřina levná (binární senzor „Levná elektřina teď“ integrace
+    Spotový Radar), a vypne ho, když levná přestane být. Nejjednodušší automatizace pro
+    zásuvku, ohřev nebo filtraci bazénu.
+
+
+    Bezpečnost: když senzor přestane být dostupný (výpadek API), spínač se vypne, nebo
+    zůstane, jak je, podle nastavení. Nikdy se při výpadku sám nezapne.
+  domain: automation
+  source_url: https://github.com/Nemovitosti/spotovy-radar-ha/blob/main/blueprints/automation/spotovy_radar/levna_elektrina_spinac.yaml
+  input:
+    cheap_sensor:
+      name: Senzor „Levná elektřina teď“
+      selector:
+        entity:
+          filter:
+            - integration: spotovy_radar
+              domain: binary_sensor
+    target:
+      name: Spínač
+      selector:
+        entity:
+          filter:
+            - domain: [switch, input_boolean]
+    off_when_unavailable:
+      name: Při výpadku vypnout
+      default: true
+      selector:
+        boolean:
+
+mode: queued
+
+variables:
+  off_when_unavailable: !input off_when_unavailable
+
+triggers:
+  - trigger: state
+    entity_id: !input cheap_sensor
+  - trigger: homeassistant
+    event: start
+
+actions:
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: !input cheap_sensor
+            state: "on"
+        sequence:
+          - action: homeassistant.turn_on
+            target:
+              entity_id: !input target
+      - conditions:
+          - condition: state
+            entity_id: !input cheap_sensor
+            state: "off"
+        sequence:
+          - action: homeassistant.turn_off
+            target:
+              entity_id: !input target
+    default:
+      - if:
+          - condition: template
+            value_template: "{{ off_when_unavailable }}"
+        then:
+          - action: homeassistant.turn_off
+            target:
+              entity_id: !input target

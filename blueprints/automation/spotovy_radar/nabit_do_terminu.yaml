@@ -1,0 +1,144 @@
+blueprint:
+  name: Spotový Radar – nabít nebo nahřát do termínu
+  description: >-
+    Pro auto, domácí baterii nebo bojler, které jde přerušit. V zadaný čas (nebo když se
+    zapne spouštěcí entita, třeba „auto připojeno“) naplánuje nejlevnější čtvrthodiny do
+    termínu a v nich spínač zapíná a vypíná. Potřebnou dobu zadáte v hodinách. Počítá
+    z výhledu integrace Spotový Radar (akce spotovy_radar.plan).
+
+
+    Bezpečnost: když výhled není k dispozici, spínač zůstane vypnutý, pokud nezapnete
+    „Záložně zapnout hned“ (u bojleru pro jistotu teplé vody). Restart Home Assistanta
+    plán zruší, nový vznikne při dalším spuštění. U bojleru počítejte s denním nahřátím
+    proti legionele.
+  domain: automation
+  source_url: https://github.com/Nemovitosti/spotovy-radar-ha/blob/main/blueprints/automation/spotovy_radar/nabit_do_terminu.yaml
+  input:
+    plan_at:
+      name: Kdy naplánovat
+      default: "18:00:00"
+      selector:
+        time:
+    start_entity:
+      name: Spouštěcí entita (nepovinné)
+      description: Plán vznikne i ve chvíli, kdy se tato entita zapne (třeba binární senzor „auto připojeno“).
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: [binary_sensor, input_boolean, switch]
+    hours_needed:
+      name: Potřebná doba
+      description: Kolik hodin musí spínač celkem běžet (nabíjení, nahřátí).
+      default: 4
+      selector:
+        number:
+          min: 0.25
+          max: 48
+          step: 0.25
+          unit_of_measurement: h
+          mode: box
+    deadline:
+      name: Hotovo do
+      default: "07:00:00"
+      selector:
+        time:
+    target:
+      name: Spínač
+      selector:
+        entity:
+          filter:
+            - domain: [switch, input_boolean]
+    fallback_on:
+      name: Záložně zapnout hned
+      description: Když plán nejde spočítat (výpadek), zapnout spínač na potřebnou dobu hned. Vypnuto = nic se nezapne.
+      default: false
+      selector:
+        boolean:
+    notify_action:
+      name: Akce pro oznámení (nepovinné)
+      description: Například notify.mobile_app_muj_telefon. Prázdné = bez oznámení.
+      default: ""
+      selector:
+        text:
+
+mode: restart
+
+variables:
+  hours_needed: !input hours_needed
+  deadline: !input deadline
+  target: !input target
+  fallback_on: !input fallback_on
+  notify_action: !input notify_action
+
+triggers:
+  - trigger: time
+    at: !input plan_at
+  - trigger: state
+    entity_id: !input start_entity
+    to: "on"
+
+actions:
+  - action: spotovy_radar.plan
+    data:
+      hours: "{{ hours_needed }}"
+      until: "{{ deadline[:5] }}"
+    response_variable: plan
+    continue_on_error: true
+  - if:
+      - condition: template
+        value_template: "{{ plan is not defined }}"
+    then:
+      - if:
+          - condition: template
+            value_template: "{{ notify_action != '' }}"
+        then:
+          - action: "{{ notify_action }}"
+            data:
+              title: Spotový Radar
+              message: >-
+                Plán nejde spočítat, výhled není dostupný.
+                {{ 'Zapínám záložně hned.' if fallback_on else 'Spínač zůstane vypnutý.' }}
+      - if:
+          - condition: template
+            value_template: "{{ fallback_on }}"
+        then:
+          - action: homeassistant.turn_on
+            target:
+              entity_id: "{{ target }}"
+          - delay:
+              minutes: "{{ (hours_needed * 60) | int }}"
+          - action: homeassistant.turn_off
+            target:
+              entity_id: "{{ target }}"
+      - stop: Výhled není dostupný.
+  - if:
+      - condition: template
+        value_template: "{{ notify_action != '' }}"
+    then:
+      - action: "{{ notify_action }}"
+        data:
+          title: Spotový Radar
+          message: >-
+            {% set ns = namespace(parts=[]) %}
+            {% for i in plan.intervals %}
+            {% set ns.parts = ns.parts + [as_timestamp(i.start) | timestamp_custom('%H:%M') ~ '–' ~ as_timestamp(i.end) | timestamp_custom('%H:%M')] %}
+            {% endfor %}
+            Plán do {{ deadline[:5] }}: {{ ns.parts | join(', ') }}.
+            {{ '' if plan.feasible else 'Do termínu se nevejde celá doba.' }}
+  - repeat:
+      for_each: "{{ plan.intervals }}"
+      sequence:
+        - delay:
+            seconds: >-
+              {{ [0, (as_datetime(repeat.item.start) - now()).total_seconds()] | max | int }}
+        - action: homeassistant.turn_on
+          target:
+            entity_id: "{{ target }}"
+        - delay:
+            seconds: >-
+              {{ [0, (as_datetime(repeat.item.end) - now()).total_seconds()] | max | int }}
+        - action: homeassistant.turn_off
+          target:
+            entity_id: "{{ target }}"

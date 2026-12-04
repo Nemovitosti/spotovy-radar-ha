@@ -1,4 +1,5 @@
-"""Senzory: cena teď, spot teď, cenové pásmo, pravděpodobnost záporné ceny, nejlevnější okno."""
+"""Senzory: cena teď, spot teď, cenové pásmo, pravděpodobnost záporné ceny, nejlevnější okno,
+u účtů CZ intenzita CO₂ teď a nejčistší 2 hodiny."""
 
 from __future__ import annotations
 
@@ -11,14 +12,23 @@ from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
+    SensorStateClass,
 )
 from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.util import dt as dt_util
 
-from .const import CHEAPEST_WINDOW_HOURS, CHEAPEST_WITHIN
+from .const import CHEAPEST_WINDOW_HOURS, CHEAPEST_WITHIN, CLEANEST_WINDOW_HOURS, CO2_UNIT
 from .coordinator import SpotovyRadarCoordinator
 from .entity import SpotovyRadarEntity
-from .forecast import BANDS, Forecast, cheapest_window, current_point, upcoming
+from .forecast import (
+    BANDS,
+    Forecast,
+    cheapest_window,
+    cleanest_window,
+    current_point,
+    upcoming,
+)
+from .forecast import CO2_UNIT as CO2_ZONE_UNIT
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -91,11 +101,31 @@ def _issued_at(data: Forecast, _now: datetime) -> datetime | None:
     return data.issued_at
 
 
+def _co2_now(data: Forecast, now: datetime) -> float | None:
+    point = current_point(data.co2, now)
+    return None if point is None else point.co2
+
+
+def _co2_attrs(data: Forecast, now: datetime) -> dict[str, Any]:
+    return {
+        "forecast": [
+            {"start": _iso(p.start), "end": _iso(p.end), "co2": p.co2}
+            for p in upcoming(data.co2, now)
+        ]
+    }
+
+
+def _cleanest_start(data: Forecast, now: datetime) -> datetime | None:
+    point = cleanest_window(data.co2, now, hours=CLEANEST_WINDOW_HOURS, within=CHEAPEST_WITHIN)
+    return None if point is None else point.start
+
+
 @dataclass(frozen=True, kw_only=True)
 class SpotovyRadarSensorDescription(SensorEntityDescription):
     value_fn: Callable[[Forecast, datetime], float | str | datetime | None]
     attrs_fn: Callable[[Forecast, datetime], dict[str, Any]] | None = None
     price: bool = False  # jednotka a přesnost podle trhu účtu (CZ Kč, SK €)
+    co2: bool = False  # jen účty CZ (výroba v Česku)
 
 
 SENSORS: tuple[SpotovyRadarSensorDescription, ...] = (
@@ -134,6 +164,21 @@ SENSORS: tuple[SpotovyRadarSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_issued_at,
     ),
+    SpotovyRadarSensorDescription(
+        key="co2_now",
+        co2=True,
+        native_unit_of_measurement=CO2_UNIT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=_co2_now,
+        attrs_fn=_co2_attrs,
+    ),
+    SpotovyRadarSensorDescription(
+        key="cleanest_window_start",
+        co2=True,
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=_cleanest_start,
+    ),
 )
 
 
@@ -143,7 +188,8 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(SpotovyRadarSensor(coordinator, d) for d in SENSORS)
+    cz = coordinator.data.unit == CO2_ZONE_UNIT
+    async_add_entities(SpotovyRadarSensor(coordinator, d) for d in SENSORS if cz or not d.co2)
 
 
 class SpotovyRadarSensor(SpotovyRadarEntity, SensorEntity):
