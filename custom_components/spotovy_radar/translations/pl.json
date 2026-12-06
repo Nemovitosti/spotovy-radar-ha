@@ -1,0 +1,145 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Spotový Radar",
+        "description": "Wklej klucz API ze strony {account_url} (pakiet Smart Home).",
+        "data": {
+          "api_key": "Klucz API"
+        },
+        "data_description": {
+          "api_key": "Zaczyna się od sr_live_. Jest wyświetlany tylko raz, przy tworzeniu."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nowy klucz API",
+        "description": "Klucz API już nie działa. Utwórz nowy na stronie {account_url} i wklej go tutaj.",
+        "data": {
+          "api_key": "Klucz API"
+        }
+      }
+    },
+    "error": {
+      "invalid_format": "Klucz musi wyglądać jak sr_live_…, skopiuj go ponownie w całości.",
+      "invalid_auth": "Klucz jest nieprawidłowy lub został unieważniony.",
+      "subscription_required": "API jest częścią pakietu Smart Home.",
+      "rate_limited": "Zbyt wiele zapytań, spróbuj ponownie za kilka minut.",
+      "cannot_connect": "Nie można połączyć się ze spotovyradar.cz."
+    },
+    "abort": {
+      "already_configured": "Ten klucz jest już skonfigurowany.",
+      "reauth_successful": "Klucz API został zaktualizowany."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price_now": {
+        "name": "Cena prądu teraz"
+      },
+      "spot_now": {
+        "name": "Cena spotowa teraz"
+      },
+      "band_now": {
+        "name": "Strefa cenowa teraz",
+        "state": {
+          "negative": "Ujemna",
+          "cheap": "Tania",
+          "normal": "Zwykła",
+          "expensive": "Droga"
+        }
+      },
+      "negative_probability": {
+        "name": "Prawdopodobieństwo ceny ujemnej"
+      },
+      "cheapest_window_start": {
+        "name": "Początek najtańszych 3 godzin"
+      },
+      "forecast_issued_at": {
+        "name": "Prognoza wydana"
+      },
+      "co2_now": {
+        "name": "Intensywność CO₂ teraz"
+      },
+      "cleanest_window_start": {
+        "name": "Początek najczystszych 2 godzin"
+      }
+    },
+    "binary_sensor": {
+      "cheap_now": {
+        "name": "Tani prąd teraz"
+      }
+    }
+  },
+  "services": {
+    "find_window": {
+      "name": "Znajdź najtańsze okno",
+      "description": "Najtańsze ciągłe okno o podanej długości, które kończy się przed terminem (zmywarka, pralka). Korzysta z prognozy, którą integracja już ma.",
+      "fields": {
+        "hours": {
+          "name": "Czas trwania",
+          "description": "Długość programu w godzinach."
+        },
+        "until": {
+          "name": "Termin",
+          "description": "Godzina (07:00, najbliższe wystąpienie) albo data i godzina. Domyślnie: koniec 72-godzinnej prognozy."
+        },
+        "after": {
+          "name": "Nie wcześniej niż",
+          "description": "Godzina albo data i godzina. Domyślnie: teraz."
+        },
+        "config_entry_id": {
+          "name": "Wpis konfiguracji",
+          "description": "Tylko gdy skonfigurowano więcej kluczy API."
+        }
+      }
+    },
+    "plan": {
+      "name": "Zaplanuj najtańsze kwadranse",
+      "description": "Najtańsze kwadranse do terminu, połączone w przedziały (samochód elektryczny, magazyn energii, bojler). Podaj godziny albo kWh z mocą ładowania.",
+      "fields": {
+        "hours": {
+          "name": "Potrzebne godziny",
+          "description": "Ile łącznie urządzenie musi pracować."
+        },
+        "kwh": {
+          "name": "Energia",
+          "description": "Energia do urządzenia (baterii), kWh."
+        },
+        "power_kw": {
+          "name": "Moc",
+          "description": "Moc ładowania z sieci, kW."
+        },
+        "efficiency": {
+          "name": "Sprawność",
+          "description": "Sprawność ładowania (0.9 = 90%)."
+        },
+        "until": {
+          "name": "Termin",
+          "description": "Godzina (07:00, najbliższe wystąpienie) albo data i godzina. Domyślnie: koniec 72-godzinnej prognozy."
+        },
+        "after": {
+          "name": "Nie wcześniej niż",
+          "description": "Godzina albo data i godzina. Domyślnie: teraz."
+        },
+        "config_entry_id": {
+          "name": "Wpis konfiguracji",
+          "description": "Tylko gdy skonfigurowano więcej kluczy API."
+        }
+      }
+    },
+    "days": {
+      "name": "Podsumowanie dni",
+      "description": "Średnia cena oraz najtańsze i najdroższe okno każdego dnia w prognozie.",
+      "fields": {
+        "window_hours": {
+          "name": "Długość okna",
+          "description": "Długość najtańszego i najdroższego okna w godzinach."
+        },
+        "config_entry_id": {
+          "name": "Wpis konfiguracji",
+          "description": "Tylko gdy skonfigurowano więcej kluczy API."
+        }
+      }
+    }
+  }
+}

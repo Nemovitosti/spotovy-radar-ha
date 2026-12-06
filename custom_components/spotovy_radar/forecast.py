@@ -19,8 +19,9 @@ from zoneinfo import ZoneInfo
 FORMAT = "spotovyradar-forecast/1"
 BANDS = ("negative", "cheap", "normal", "expensive")
 CHEAP_BANDS = frozenset({"negative", "cheap"})
-# Jednotka cen podle trhu účtu: CZ v Kč (OTE), SK v € (OKTE). Neznámá → Kč jako ve verzi 0.1.
-UNITS = ("CZK/kWh", "EUR/kWh")
+# Jednotka cen podle trhu účtu: CZ v Kč (OTE), SK v € (OKTE), PL v zł (PSE, od 0.5.0).
+# Neznámá → Kč jako ve verzi 0.1.
+UNITS = ("CZK/kWh", "EUR/kWh", "PLN/kWh")
 CO2_FORMAT = "spotovyradar-co2/1"
 # Intenzita CO₂ je z výroby v Česku, nabízí se jen účtům s českým trhem (ceny v Kč).
 CO2_UNIT = UNITS[0]

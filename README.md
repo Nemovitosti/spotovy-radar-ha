@@ -1,6 +1,6 @@
 # Spotový Radar pro Home Assistant
 
-Ceny elektřiny v ČR a na Slovensku po čtvrthodinách: vyhlášené ceny OTE (OKTE) a predikce na
+Ceny elektřiny v ČR, na Slovensku a v Polsku po čtvrthodinách: vyhlášené ceny OTE (OKTE, PSE) a predikce na
 **72 hodin** s pásmem nejistoty. S tarifem nastaveným na [spotovyradar.cz](https://spotovyradar.cz) i koncová cena
 (přirážka obchodníka, distribuce VT/NT, DPH).
 
@@ -44,6 +44,10 @@ zrušíte, Home Assistant požádá o nový.
 dostává ceny OKTE v €/kWh na tři desetinná místa. Koncová cena je spot s přirážkou dodavatele
 z účtu a DPH 23 %, distribuce zatím ne. Po změně trhu účtu integraci znovu načtěte (jednotka se
 nastavuje při načtení).
+
+**Polsko** (od verze 0.5.0): účet založený na [spotovyradar.cz/pl](https://spotovyradar.cz/pl/)
+dostává ceny RCE (PSE) v zł/kWh na tři desetinná místa, převedené kurzem NBP. Koncová cena je
+spot s marżą dodavatele z účtu a VAT 23 %, distribuce zatím ne. Integrace má polský překlad.
 
 Data se stahují každých 5 minut, intenzita CO₂ jednou za hodinu (limit API je 240 dotazů za
 hodinu na klíč). Když CO₂ chvíli nejde, ceny běží dál. Běžící čtvrthodina
@@ -101,7 +105,7 @@ jedním klikem na [spotovyradar.cz/dokumentace-api#automatizace](https://spotovy
 
 ---
 
-**English:** Czech and Slovak electricity prices (OTE, OKTE day-ahead) in 15-minute intervals plus a 72-hour
+**English:** Czech, Slovak and Polish electricity prices (OTE, OKTE, PSE day-ahead) in 15-minute intervals plus a 72-hour
 forecast from [spotovyradar.cz](https://spotovyradar.cz). Requires an API key (Smart Home plan).
 Install via HACS as a custom repository, then add the integration in Settings → Devices & services.
 

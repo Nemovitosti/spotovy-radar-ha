@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from . import SpotovyRadarConfigEntry
 
 # Ceny v € mají menší čísla, proto o desetinné místo víc (0,123 €/kWh vs. 2,45 Kč/kWh).
-PRICE_PRECISION = {"CZK/kWh": 2, "EUR/kWh": 3}
+PRICE_PRECISION = {"CZK/kWh": 2, "EUR/kWh": 3, "PLN/kWh": 3}
 
 
 def _iso(moment: datetime) -> str:

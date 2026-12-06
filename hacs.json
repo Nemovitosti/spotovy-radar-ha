@@ -1,6 +1,6 @@
 {
   "name": "Spotový Radar",
   "homeassistant": "2025.2.0",
-  "country": ["CZ"],
+  "country": ["CZ", "SK", "PL"],
   "render_readme": true
 }
