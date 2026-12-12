@@ -11,7 +11,7 @@ import math
 import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
 from typing import Any, Protocol
 from zoneinfo import ZoneInfo
@@ -175,6 +175,30 @@ def current_point[S: _Slot](points: Iterable[S], now: datetime) -> S | None:
 def upcoming[S: _Slot](points: Iterable[S], now: datetime) -> list[S]:
     """Běžící a budoucí čtvrthodiny."""
     return [p for p in points if p.end > now]
+
+
+HALF_HOUR = timedelta(minutes=30)
+# 48 h po 30 min: výchozí horizont EMHASS a plánovačů nad ním (např. Smart Storage EMS).
+HALF_HOUR_STEPS = 96
+
+
+def half_hour_values(
+    points: Sequence[Point], now: datetime, value: Callable[[Point], float]
+) -> list[float]:
+    """Rolující řada „od teď“: průměr `value` za každou půlhodinu od běžící (krok 0), nejvýš
+    `HALF_HOUR_STEPS` hodnot. Končí před první půlhodinou, které chybí čtvrthodina; nic se
+    nedomýšlí. Půlhodiny se zarovnávají v UTC, v CZ, SK i PL je to totéž co místní čas."""
+    utc = now.astimezone(UTC)
+    slot = utc.replace(minute=utc.minute - utc.minute % 30, second=0, microsecond=0)
+    by_start = {p.start: p for p in points}
+    values: list[float] = []
+    for i in range(HALF_HOUR_STEPS):
+        first = by_start.get(slot + i * HALF_HOUR)
+        second = by_start.get(slot + i * HALF_HOUR + QUARTER)
+        if first is None or second is None:
+            break
+        values.append(round((value(first) + value(second)) / 2, 4))
+    return values
 
 
 def lowest_window[S: _Slot](

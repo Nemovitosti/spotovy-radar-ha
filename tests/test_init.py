@@ -59,10 +59,16 @@ async def test_entities_with_final_price(
     assert len(forecast) == 288
     assert forecast[1]["price"] == round(-0.5 + 2.84, 4)
     assert forecast[1]["band"] == "negative"
+    # 96 půlhodin od 12:00 pro EMHASS / Smart Storage EMS, prvních 30 min = (2,0 + −0,5) / 2.
+    prices_30m = price.attributes["prices_30m"]
+    assert len(prices_30m) == 96
+    assert prices_30m[0] == round((4.84 + 2.34) / 2, 4)
+    assert prices_30m[1] == 4.84
 
     spot = _state(hass, mock_entry, "sensor", "spot_now")
     assert float(spot.state) == 2.0
     assert spot.attributes["official"] is True
+    assert spot.attributes["spot_30m"][:2] == [0.75, 2.0]
 
     assert _state(hass, mock_entry, "sensor", "band_now").state == "normal"
     assert float(_state(hass, mock_entry, "sensor", "negative_probability").state) == 5.0

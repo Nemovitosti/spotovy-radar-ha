@@ -30,8 +30,8 @@ zrušíte, Home Assistant požádá o nový.
 
 | Entita | Popis |
 |---|---|
-| Cena elektřiny teď | Koncová cena běžící čtvrthodiny v Kč/kWh, u slovenského účtu v €/kWh (bez tarifu spot). Atribut `forecast` obsahuje celý výhled (`start`, `end`, `price`, `price_p10`, `price_p90`, `official`, `band`) |
-| Spotová cena teď | Spot v Kč/kWh (€/kWh) bez DPH, atributy `spot_p10`, `spot_p90` |
+| Cena elektřiny teď | Koncová cena běžící čtvrthodiny v Kč/kWh, u slovenského účtu v €/kWh (bez tarifu spot). Atribut `forecast` obsahuje celý výhled (`start`, `end`, `price`, `price_p10`, `price_p90`, `official`, `band`), `prices_30m` po půlhodinách (viz Baterie) |
+| Spotová cena teď | Spot v Kč/kWh (€/kWh) bez DPH, atributy `spot_p10`, `spot_p90`, `spot_30m` |
 | Cenové pásmo teď | `negative`, `cheap`, `normal`, `expensive` (semafor jako na webu) |
 | Pravděpodobnost záporné ceny | % pro běžící čtvrthodinu |
 | Začátek nejlevnějších 3 hodin | Souvislé okno v příštích 24 hodinách s nejnižší průměrnou cenou |
@@ -48,6 +48,24 @@ nastavuje při načtení).
 **Polsko** (od verze 0.5.0): účet založený na [spotovyradar.cz/pl](https://spotovyradar.cz/pl/)
 dostává ceny RCE (PSE) v zł/kWh na tři desetinná místa, převedené kurzem NBP. Koncová cena je
 spot s marżą dodavatele z účtu a VAT 23 %, distribuce zatím ne. Integrace má polský překlad.
+
+## Baterie: EMHASS a Smart Storage EMS (od 0.6.0)
+
+Optimalizátory baterie nad [EMHASS](https://github.com/davidusb-geek/emhass) chtějí ceny jako
+prostý seznam čísel po 30 minutách od běžící půlhodiny. Integrace je dává v atributech:
+
+- `prices_30m` u **Ceny elektřiny teď**: koncová cena (bez tarifu spot), 96 hodnot = 48 h,
+- `spot_30m` u **Spotové ceny teď**: spot bez DPH ve stejném tvaru.
+
+Každá hodnota je průměr dvou čtvrthodin. Seznam končí tam, kde končí výhled, nic se nedomýšlí.
+Na rozdíl od samotné vyhlášené ceny pokrývá i pozítří, takže optimalizátor nepočítá s kopií
+dnešního dne.
+
+V [Smart Storage EMS](https://github.com/jannowakk/ha-smart-storage-ems) (krok Prognózy a
+tarify): nákupní tarif `custom`, entita ceny (v polské instalaci „Cena prądu teraz“) a atribut
+`prices_30m`; výkup v režimu `sensor`, entita spotové ceny („Cena spotowa teraz“) a atribut
+`spot_30m`. Jednotka je zł/kWh (Kč, €) jako u entity. Násobič DPH pro RCE se v režimu `sensor`
+neuplatní, spot je bez DPH.
 
 Data se stahují každých 5 minut, intenzita CO₂ jednou za hodinu (limit API je 240 dotazů za
 hodinu na klíč). Když CO₂ chvíli nejde, ceny běží dál. Běžící čtvrthodina

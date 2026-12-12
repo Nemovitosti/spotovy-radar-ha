@@ -26,6 +26,7 @@ from .forecast import (
     cheapest_window,
     cleanest_window,
     current_point,
+    half_hour_values,
     upcoming,
 )
 from .forecast import CO2_UNIT as CO2_ZONE_UNIT
@@ -67,6 +68,9 @@ def _price_attrs(data: Forecast, now: datetime) -> dict[str, Any]:
             }
             for p in upcoming(data.points, now)
         ],
+        # Jednoduchý seznam 96 průměrů po 30 min od běžící půlhodiny pro EMHASS a plánovače
+        # nad ním (Smart Storage EMS: tarif `custom`, atribut `prices_30m`).
+        "prices_30m": half_hour_values(data.points, now, lambda p: p.price),
     }
 
 
@@ -79,7 +83,13 @@ def _spot_attrs(data: Forecast, now: datetime) -> dict[str, Any]:
     point = current_point(data.points, now)
     if point is None:
         return {}
-    return {"spot_p10": point.spot_p10, "spot_p90": point.spot_p90, "official": point.official}
+    return {
+        "spot_p10": point.spot_p10,
+        "spot_p90": point.spot_p90,
+        "official": point.official,
+        # Spot po 30 min jako `prices_30m`, např. výkupní cena v režimu `sensor`.
+        "spot_30m": half_hour_values(data.points, now, lambda p: p.spot),
+    }
 
 
 def _band_now(data: Forecast, now: datetime) -> str | None:
@@ -195,7 +205,7 @@ async def async_setup_entry(
 class SpotovyRadarSensor(SpotovyRadarEntity, SensorEntity):
     entity_description: SpotovyRadarSensorDescription
     # Výhled má stovky bodů, do historie (recorder) se neukládá.
-    _unrecorded_attributes = frozenset({"forecast"})
+    _unrecorded_attributes = frozenset({"forecast", "prices_30m", "spot_30m"})
 
     def __init__(
         self, coordinator: SpotovyRadarCoordinator, description: SpotovyRadarSensorDescription
