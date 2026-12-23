@@ -11,9 +11,10 @@ Integrace potřebuje API klíč z tarifu **Smart Home**
 
 ### HACS
 
-1. HACS → tři tečky vpravo nahoře → **Vlastní repozitáře** (Custom repositories).
-2. Repozitář `https://github.com/Nemovitosti/spotovy-radar-ha`, typ **Integrace**.
-3. Najděte **Spotový Radar**, stáhněte a restartujte Home Assistant.
+1. Otevřete HACS a vyhledejte **Spotový Radar**.
+2. Stáhněte integraci (**Download**) a restartujte Home Assistant.
+
+Integrace je ve výchozím seznamu HACS, vlastní repozitář není potřeba přidávat.
 
 ### Ručně
 
@@ -125,7 +126,7 @@ jedním klikem na [spotovyradar.cz/dokumentace-api#automatizace](https://spotovy
 
 **English:** Czech, Slovak and Polish electricity prices (OTE, OKTE, PSE day-ahead) in 15-minute intervals plus a 72-hour
 forecast from [spotovyradar.cz](https://spotovyradar.cz). Requires an API key (Smart Home plan).
-Install via HACS as a custom repository, then add the integration in Settings → Devices & services.
+Install from HACS (search for "Spotový Radar", no custom repository needed), restart Home Assistant, then add the integration in Settings → Devices & services.
 
 ## Vývoj
 
