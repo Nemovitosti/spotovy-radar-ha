@@ -1,1 +1,4 @@
 pytest-homeassistant-custom-component==0.13.375
+# Stejná verze jako v Home Assistantu 2026.10.4; od 10.0.0 chybí recover_adapter, který plugin nahrazuje.
+# Při zvýšení verze pluginu srovnat s homeassistant/components/bluetooth/manifest.json.
+habluetooth==7.1.2
